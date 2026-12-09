@@ -1,5 +1,7 @@
-const BASE = import.meta.env.VITE_API_URL || "";
-
+const BASE = (
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? "" : "https://updateid.onrender.com")
+).replace(/\/$/, "");
 export const getToken = () => localStorage.getItem("trc_token");
 export const setToken = (t) =>
   t ? localStorage.setItem("trc_token", t) : localStorage.removeItem("trc_token");
@@ -28,7 +30,7 @@ export async function api(path, { method = "GET", body } = {}) {
       msg = msg.map((e) => `${e.loc?.slice(-1)[0]}: ${e.msg}`).join(", ");
     }
     if (!data && res.status >= 500) {
-      msg = "Can't reach the backend server. Check that uvicorn is running on port 8000.";
+      msg = "Backend server is not responding right now. Please try again.";
     }
     const err = new Error(msg || "Something went wrong");
     err.status = res.status;
