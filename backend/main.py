@@ -454,6 +454,11 @@ def delete_row(name: str, row_id: int, user=Depends(current_user)):
     return {"ok": True}
 
 
+@app.get("/")
+def root():
+    return {"ok": True, "service": "TRC Portal API", "health": "/api/health"}
+
+
 @app.get("/api/health")
 def health():
     return {"ok": True}

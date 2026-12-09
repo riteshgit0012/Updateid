@@ -99,7 +99,7 @@ export default function Login() {
           Forgot password?
         </button>
 
-        <p className="auth-foot">New to TRC? <Link to="/register">Create an account</Link></p>
+        <p className="auth-foot">New to Vidur? <Link to="/register">Create an account</Link></p>
       </form>
     </main>
   );
