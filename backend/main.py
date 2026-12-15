@@ -25,7 +25,7 @@ from auth import (
     public_user,
     utcnow,
 )
-from db import query, execute, mysql_query, get_conn, to_json_column_value, resolve_user_credentials_id
+from db import query, execute, mysql_query, get_conn, to_json_column_value, resolve_user_credentials_id, fetch_id_updation_history
 from bmsparameter import router as bms_router
 from lab import router as lab_router
 from mailer import send_verification_email, send_reset_email
@@ -34,7 +34,7 @@ load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
 
-app = FastAPI(title="TRC Portal API")
+app = FastAPI(title="Vidur Portal API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list({
@@ -306,18 +306,7 @@ class EolUpdateIn(BaseModel):
 
 @app.get("/api/eol/history")
 def list_eol_history(battery_id: int | None = None, user=Depends(current_user)):
-    if battery_id is not None:
-        rows = query(
-            "SELECT id, rds_log_id, battery_id, battery_name, update_type, previous_value, updated_value, comment, username, created_at "
-            "FROM eol_update_logs WHERE battery_id=%s ORDER BY id DESC LIMIT 100",
-            (battery_id,),
-        )
-    else:
-        rows = query(
-            "SELECT id, rds_log_id, battery_id, battery_name, update_type, previous_value, updated_value, comment, username, created_at "
-            "FROM eol_update_logs ORDER BY id DESC LIMIT 100"
-        )
-    return {"history": rows}
+    return {"history": fetch_id_updation_history("EOL ID", "eol_update_logs", battery_id)}
 
 
 @app.put("/api/eol/batteries/{battery_id}/eol-program")
@@ -456,7 +445,7 @@ def delete_row(name: str, row_id: int, user=Depends(current_user)):
 
 @app.get("/")
 def root():
-    return {"ok": True, "service": "TRC Portal API", "health": "/api/health"}
+    return {"ok": True, "service": "Vidur Portal API", "health": "/api/health"}
 
 
 @app.get("/api/health")

@@ -166,6 +166,83 @@ def resolve_user_credentials_id(cur, master_db: str, app_user: dict, fallback_id
     return int(fallback_id) if fallback_id is not None else None
 
 
+def _format_log_value(val, extract_bms_id: bool) -> str:
+    if val is None:
+        return "null"
+    if extract_bms_id:
+        try:
+            parsed = json.loads(val) if isinstance(val, str) else val
+            if isinstance(parsed, dict) and parsed.get("bms_id") is not None:
+                return f"ID: {parsed['bms_id']}"
+        except Exception:
+            pass
+    return str(val) if isinstance(val, str) else json.dumps(val)
+
+
+def fetch_id_updation_history(
+    update_type: str,
+    local_table: str,
+    battery_id: int | None = None,
+    extract_bms_id: bool = False,
+):
+    allowed_tables = {"eol_update_logs", "lab_update_logs", "bms_update_logs"}
+    if local_table not in allowed_tables:
+        raise ValueError("Invalid log table")
+
+    if battery_id is not None:
+        local_rows = query(
+            f"SELECT id, rds_log_id, battery_id, battery_name, update_type, previous_value, updated_value, comment, username, created_at "
+            f"FROM {local_table} WHERE battery_id=%s ORDER BY id DESC LIMIT 100",
+            (battery_id,),
+        )
+    else:
+        local_rows = query(
+            f"SELECT id, rds_log_id, battery_id, battery_name, update_type, previous_value, updated_value, comment, username, created_at "
+            f"FROM {local_table} ORDER BY id DESC LIMIT 100"
+        )
+    local_by_rds_id = {r["rds_log_id"]: r["username"] for r in local_rows if r.get("rds_log_id") is not None}
+
+    master_db = os.getenv("DB_NAME", "master") or "master"
+    sql = (
+        "SELECT l.id, l.batteryName_id AS battery_id, l.batteryName AS battery_name, "
+        "l.update_type, l.Privious_value AS previous_value, l.updated_value, "
+        "l.comment, l.userCredentials_id, u.userName AS rds_username, l.date_created AS created_at "
+        "FROM `vidurLogs`.`id_updation` l "
+        f"LEFT JOIN `{master_db}`.`userCredentials` u ON u.userCredentials_id = l.userCredentials_id "
+        "WHERE l.update_type = %s"
+    )
+    params = [update_type]
+    if battery_id is not None:
+        sql += " AND l.batteryName_id = %s"
+        params.append(battery_id)
+    sql += " ORDER BY l.id DESC LIMIT 100"
+
+    try:
+        rds_rows = mysql_query(sql, tuple(params), database=master_db)
+    except Exception:
+        return local_rows
+
+    out = []
+    for r in rds_rows:
+        uname = (
+            local_by_rds_id.get(r["id"])
+            or ("ritesh001" if r.get("userCredentials_id") == 135 else (r.get("rds_username") or "—"))
+        )
+        out.append({
+            "id": r["id"],
+            "rds_log_id": r["id"],
+            "battery_id": r["battery_id"],
+            "battery_name": r["battery_name"],
+            "update_type": r["update_type"],
+            "previous_value": _format_log_value(r.get("previous_value"), extract_bms_id),
+            "updated_value": _format_log_value(r.get("updated_value"), extract_bms_id),
+            "comment": r.get("comment") or "",
+            "username": uname,
+            "created_at": str(r.get("created_at") or ""),
+        })
+    return out
+
+
 def execute(sql, params=()):
     if USE_SQLITE:
         conn = _sqlite_conn()

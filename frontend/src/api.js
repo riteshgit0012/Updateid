@@ -2,9 +2,9 @@ const BASE = (
   import.meta.env.VITE_API_URL ||
   (import.meta.env.DEV ? "" : "https://updateid.onrender.com")
 ).replace(/\/$/, "");
-export const getToken = () => localStorage.getItem("trc_token");
+export const getToken = () => localStorage.getItem("vidur_token");
 export const setToken = (t) =>
-  t ? localStorage.setItem("trc_token", t) : localStorage.removeItem("trc_token");
+  t ? localStorage.setItem("vidur_token", t) : localStorage.removeItem("vidur_token");
 
 export async function api(path, { method = "GET", body } = {}) {
   const headers = { "Content-Type": "application/json" };

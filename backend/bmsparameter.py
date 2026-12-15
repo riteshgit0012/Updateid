@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from auth import current_user
-from db import execute, get_conn, mysql_query, query, resolve_user_credentials_id
+from db import execute, get_conn, mysql_query, query, resolve_user_credentials_id, fetch_id_updation_history
 
 router = APIRouter(prefix="/api/bms", tags=["bms"])
 
@@ -93,18 +93,14 @@ def get_bms_parameter(bms_id: int, user=Depends(current_user)):
 
 @router.get("/history")
 def list_bms_history(battery_id: int | None = None, user=Depends(current_user)):
-    if battery_id is not None:
-        rows = query(
-            "SELECT id, rds_log_id, battery_id, battery_name, update_type, previous_value, updated_value, comment, username, created_at "
-            "FROM bms_update_logs WHERE battery_id=%s ORDER BY id DESC LIMIT 100",
-            (battery_id,),
+    return {
+        "history": fetch_id_updation_history(
+            "BMS Parameter New Version",
+            "bms_update_logs",
+            battery_id,
+            extract_bms_id=True,
         )
-    else:
-        rows = query(
-            "SELECT id, rds_log_id, battery_id, battery_name, update_type, previous_value, updated_value, comment, username, created_at "
-            "FROM bms_update_logs ORDER BY id DESC LIMIT 100"
-        )
-    return {"history": rows}
+    }
 
 
 @router.put("/batteries/{battery_id}/bms-parameter")

@@ -38,7 +38,7 @@ def _send_email(to_email: str, subject: str, body: str, link: str):
 def send_verification_email(to_email: str, name: str, link: str):
     _send_email(
         to_email,
-        "Verify your email for TRC Portal",
+        "Verify your email for Vidur Portal",
         f"Hi {name},\n\n"
         f"Click the link below to verify your email and activate your account:\n{link}\n\n"
         "This link is valid for 24 hours. If you didn't create this account, ignore this mail.",
@@ -49,7 +49,7 @@ def send_verification_email(to_email: str, name: str, link: str):
 def send_reset_email(to_email: str, name: str, link: str):
     _send_email(
         to_email,
-        "Reset your password for TRC Portal",
+        "Reset your password for Vidur Portal",
         f"Hi {name},\n\n"
         f"Click the link below to set a new password for your account:\n{link}\n\n"
         "This link is valid for 1 hour. If you didn't request a password reset, ignore this mail.",
