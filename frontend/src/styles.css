@@ -168,7 +168,7 @@ h1, h2, h3 { margin: 0; }
 .eol-picker-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; align-items: end; }
 .eol-col { display: flex; flex-direction: column; gap: 8px; }
 .eol-label {
-  display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; color: var(--ink);
+  display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 12px; color: var(--ink);
 }
 .combo { position: relative; width: 100%; }
 .combo-control {
@@ -214,7 +214,7 @@ h1, h2, h3 { margin: 0; }
 .edit-toggle input { margin: 0; accent-color: var(--indigo); cursor: pointer; }
 .eol-editor-form { display: flex; flex-direction: column; gap: 16px; }
 .eol-editor-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
-.eol-input { width: 100%; min-width: 0; height: 42px; }
+.eol-input { width: 100%; min-width: 0; height: 35px; }
 .eol-input:disabled { background: #f5f6fb; color: var(--muted); cursor: not-allowed; }
 .field-hint { font-size: 12px; color: var(--muted); }
 .field-hint.error { color: var(--danger); }
@@ -233,6 +233,7 @@ h1, h2, h3 { margin: 0; }
   white-space: pre-wrap; word-break: break-word;
 }
 .bms-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.mapping-select { font: inherit; cursor: pointer; }
 .profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px; margin: 0 0 24px; }
 .profile-grid dt { font-size: 12.5px; color: var(--muted); margin-bottom: 4px; }
 .profile-grid dd { margin: 0; font-weight: 600; word-break: break-all; }
@@ -243,7 +244,7 @@ h1, h2, h3 { margin: 0; }
 }
 .plain-input { min-width: 240px; }
 .btn-solid {
-  height: 38px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--indigo); color: #fff; font-weight: 600;
+  height: 35px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--indigo); color: #fff; font-weight: 600;
   display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
 }
 .btn-solid:hover:not(:disabled) { background: var(--indigo-2); }

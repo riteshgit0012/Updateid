@@ -1,6 +1,7 @@
 import os
 import json
 import sqlite3
+import threading
 import datetime as dt
 
 import pymysql
@@ -82,14 +83,29 @@ CREATE TABLE IF NOT EXISTS bms_update_logs (
 """
 
 
+_SQLITE_READY = False
+_SQLITE_LOCK = threading.Lock()
+
+
+def _ensure_sqlite_schema(conn):
+    global _SQLITE_READY
+    if _SQLITE_READY:
+        return
+    with _SQLITE_LOCK:
+        if _SQLITE_READY:
+            return
+        conn.executescript(SQLITE_SCHEMA)
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+        for col in ("reset_token", "reset_expires", "avatar"):
+            if col not in cols:
+                conn.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT")
+        _SQLITE_READY = True
+
+
 def _sqlite_conn():
-    conn = sqlite3.connect(SQLITE_PATH)
+    conn = sqlite3.connect(SQLITE_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
-    conn.executescript(SQLITE_SCHEMA)
-    cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
-    for col in ("reset_token", "reset_expires", "avatar"):
-        if col not in cols:
-            conn.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT")
+    _ensure_sqlite_schema(conn)
     return conn
 
 
@@ -134,6 +150,20 @@ def query(sql, params=(), one=False):
         finally:
             conn.close()
     return mysql_query(sql, params, one=one)
+
+
+def parse_json_safe(val):
+    if val is None:
+        return None
+    if isinstance(val, (list, dict, int, float, bool)):
+        return val
+    text = str(val).strip()
+    if not text:
+        return None
+    try:
+        return json.loads(text)
+    except Exception:
+        return text
 
 
 def to_json_column_value(val):

@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BatteryCharging, User, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { useAuth } from "../auth.jsx";
-import { api } from "../api";
+import { api, warmBackend } from "../api";
 
 export default function Login() {
   const { login } = useAuth();
@@ -14,10 +14,17 @@ export default function Login() {
   const [needsVerify, setNeedsVerify] = useState(false);
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
+  const [slowWait, setSlowWait] = useState(false);
+
+  // Page load hote hi Render backend ko wake up karein
+  useEffect(() => {
+    warmBackend();
+  }, []);
 
   async function submit(e) {
     e.preventDefault();
-    setError(""); setInfo(""); setNeedsVerify(false); setBusy(true);
+    setError(""); setInfo(""); setNeedsVerify(false); setBusy(true); setSlowWait(false);
+    const slowTimer = setTimeout(() => setSlowWait(true), 2500);
     try {
       await login(identifier, password);
       nav("/dashboard", { replace: true });
@@ -25,7 +32,9 @@ export default function Login() {
       setError(err.message);
       if (err.status === 403) setNeedsVerify(true);
     } finally {
+      clearTimeout(slowTimer);
       setBusy(false);
+      setSlowWait(false);
     }
   }
 
@@ -92,7 +101,7 @@ export default function Login() {
         )}
 
         <button className="btn-primary" disabled={busy}>
-          {busy ? "Signing in…" : <>Sign in <ArrowRight size={16} /></>}
+          {busy ? (slowWait ? "Waking server & signing in…" : "Signing in…") : <>Sign in <ArrowRight size={16} /></>}
         </button>
 
         <button type="button" className="link-btn" onClick={forgot} disabled={busy}>

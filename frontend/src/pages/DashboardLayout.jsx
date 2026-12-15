@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, Home, Cpu, FlaskConical, Gauge, LogOut, BatteryCharging } from "lucide-react";
+import { Menu, X, Home, Cpu, FlaskConical, Gauge, Link2, LogOut, BatteryCharging } from "lucide-react";
 import { useAuth } from "../auth.jsx";
 import { AvatarBadge } from "../avatars.jsx";
 
@@ -9,6 +9,7 @@ const MENU = [
   { to: "/dashboard/eol", label: "EOL ID", icon: Cpu },
   { to: "/dashboard/lab", label: "Lab ID", icon: FlaskConical },
   { to: "/dashboard/bms", label: "BMS Parameter ID", icon: Gauge },
+  { to: "/dashboard/mapping", label: "Check Mapping", icon: Link2 },
 ];
 
 export default function DashboardLayout() {

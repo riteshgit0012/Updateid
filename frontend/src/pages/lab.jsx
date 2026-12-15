@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BatteryCharging, Hash, Pencil, CheckCircle2 } from "lucide-react";
 import { api } from "../api";
+import { isJsonEqual } from "../jsonEqual.js";
 import BatteryComboField from "../components/BatteryComboField.jsx";
 
 function isValidLabJson(raw) {
@@ -149,6 +150,10 @@ export default function LabPage() {
     if (!selected || !editEnabled) return;
     if (!isValidLabJson(labDraft)) {
       setUpdateMsg({ type: "error", text: "labTestingProgram_id must be valid JSON object or array." });
+      return;
+    }
+    if (selected.labTestingProgram_id !== null && selected.labTestingProgram_id !== undefined && isJsonEqual(labDraft, selected.labTestingProgram_id)) {
+      setUpdateMsg({ type: "error", text: "Please update Lab ID (labTestingProgram_id) first before submitting — no changes detected." });
       return;
     }
     if (!comment.trim()) {

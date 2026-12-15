@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from auth import current_user
-from db import execute, get_conn, mysql_query, query, resolve_user_credentials_id, fetch_id_updation_history
+from db import execute, get_conn, mysql_query, query, parse_json_safe, resolve_user_credentials_id, fetch_id_updation_history
 
 router = APIRouter(prefix="/api/bms", tags=["bms"])
 
@@ -148,11 +148,19 @@ def update_bms_parameter(battery_id: int, data: BmsUpdateIn, user=Depends(curren
             if old_bms_id is not None:
                 cur.execute(
                     f"SELECT bmsParameters_id, bmsName, bmsSpecification, status, remarks, "
-                    f"bmsSignalsJson, bmsSignalCount, userCredentials_id "
+                    f"bmsSignalsJson, bmsSignalCount, canIdJson, userCredentials_id "
                     f"FROM `{master_db}`.`bmsParameters` WHERE bmsParameters_id=%s",
                     (old_bms_id,),
                 )
                 old_bms = cur.fetchone()
+
+            if old_bms:
+                old_signals_cmp = parse_json_safe(old_bms.get("bmsSignalsJson"))
+                if old_signals_cmp == signals_parsed:
+                    raise HTTPException(
+                        400,
+                        "Please update bmsSignalsJson first before submitting — JSON change is required.",
+                    )
 
             user_cred_id = resolve_user_credentials_id(
                 cur, master_db, user, old_bms.get("userCredentials_id") if old_bms else 135

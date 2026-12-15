@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BatteryCharging, Hash, Pencil, CheckCircle2 } from "lucide-react";
 import { api } from "../api";
+import { isJsonEqual } from "../jsonEqual.js";
 import BatteryComboField from "../components/BatteryComboField.jsx";
 
 function isValidSingleIdJson(raw) {
@@ -150,6 +151,10 @@ export default function EolPage() {
     if (!selected || !editEnabled) return;
     if (!isValidSingleIdJson(eolDraft)) {
       setUpdateMsg({ type: "error", text: "EOL ID must be JSON format with a single integer, e.g. [123]" });
+      return;
+    }
+    if (isJsonEqual(eolDraft, selected.eolProgram_id)) {
+      setUpdateMsg({ type: "error", text: "Please update EOL ID first before submitting — no changes detected." });
       return;
     }
     if (!comment.trim()) {

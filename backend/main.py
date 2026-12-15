@@ -25,9 +25,10 @@ from auth import (
     public_user,
     utcnow,
 )
-from db import query, execute, mysql_query, get_conn, to_json_column_value, resolve_user_credentials_id, fetch_id_updation_history
+from db import query, execute, mysql_query, get_conn, to_json_column_value, parse_json_safe, resolve_user_credentials_id, fetch_id_updation_history
 from bmsparameter import router as bms_router
 from lab import router as lab_router
+from mapping import router as mapping_router
 from mailer import send_verification_email, send_reset_email
 
 load_dotenv(os.path.join(BASE_DIR, ".env"))
@@ -50,6 +51,7 @@ app.add_middleware(
 )
 app.include_router(lab_router)
 app.include_router(bms_router)
+app.include_router(mapping_router)
 
 # ------------------------------------------------------------------
 #  Helpers
@@ -335,6 +337,8 @@ def update_eol_program(battery_id: int, data: EolUpdateIn, user=Depends(current_
                 raise HTTPException(400, "Only batteries with OK status can be updated")
 
             prev_raw = row.get("eolProgram_id")
+            if parse_json_safe(prev_raw) == json.loads(new_json):
+                raise HTTPException(400, "Please update EOL ID first before submitting — no changes detected.")
             prev_json = to_json_column_value(prev_raw)
 
             cur.execute(

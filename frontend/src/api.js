@@ -6,6 +6,24 @@ export const getToken = () => localStorage.getItem("vidur_token");
 export const setToken = (t) =>
   t ? localStorage.setItem("vidur_token", t) : localStorage.removeItem("vidur_token");
 
+export const getCachedUser = () => {
+  try {
+    const raw = localStorage.getItem("vidur_user");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+export const setCachedUser = (u) => {
+  if (u) localStorage.setItem("vidur_user", JSON.stringify(u));
+  else localStorage.removeItem("vidur_user");
+};
+
+export function warmBackend() {
+  fetch(`${BASE}/api/health`, { method: "GET" }).catch(() => {});
+}
+
 export async function api(path, { method = "GET", body } = {}) {
   const headers = { "Content-Type": "application/json" };
   const token = getToken();

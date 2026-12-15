@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BatteryCharging, Hash, Pencil, CheckCircle2 } from "lucide-react";
 import { api } from "../api";
+import { isJsonEqual } from "../jsonEqual.js";
 import BatteryComboField from "../components/BatteryComboField.jsx";
 
 function formatJsonPretty(val) {
@@ -213,6 +214,13 @@ export default function BmsParameterPage() {
     }
     if (draft.canIdJson.trim() && !tryParseJson(draft.canIdJson).ok) {
       setUpdateMsg({ type: "error", text: "canIdJson must be valid JSON (or leave empty)." });
+      return;
+    }
+    if (bmsParam && isJsonEqual(draft.bmsSignalsJson, bmsParam.bmsSignalsJson)) {
+      setUpdateMsg({
+        type: "error",
+        text: "Please update bmsSignalsJson first before submitting — JSON change is required.",
+      });
       return;
     }
     if (!comment.trim()) {

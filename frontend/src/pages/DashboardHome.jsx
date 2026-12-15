@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Cpu, FlaskConical, Gauge, ArrowRight } from "lucide-react";
+import { Cpu, FlaskConical, Gauge, Link2, ArrowRight } from "lucide-react";
 import { useAuth } from "../auth.jsx";
 
 const SECTIONS = [
@@ -20,6 +20,12 @@ const SECTIONS = [
     title: "BMS Parameter ID",
     desc: "Track BMS parameters, values, and measurement units.",
     icon: Gauge,
+  },
+  {
+    to: "/dashboard/mapping",
+    title: "Check Mapping",
+    desc: "Check mapping for Stack Serial Number, BMS Number, and Battery Barcode.",
+    icon: Link2,
   },
 ];
 

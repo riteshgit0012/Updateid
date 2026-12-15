@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from auth import current_user
-from db import execute, get_conn, mysql_query, query, to_json_column_value, resolve_user_credentials_id, fetch_id_updation_history
+from db import execute, get_conn, mysql_query, query, to_json_column_value, parse_json_safe, resolve_user_credentials_id, fetch_id_updation_history
 
 router = APIRouter(prefix="/api/lab", tags=["lab"])
 
@@ -77,6 +77,8 @@ def update_lab_program(battery_id: int, data: LabUpdateIn, user=Depends(current_
                 raise HTTPException(400, "Only batteries with OK status can be updated")
 
             prev_raw = row.get("labTestingProgram_id")
+            if parse_json_safe(prev_raw) == json.loads(new_json):
+                raise HTTPException(400, "Please update Lab ID first before submitting — no changes detected.")
             prev_json = to_json_column_value(prev_raw)
 
             cur.execute(
