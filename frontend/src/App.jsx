@@ -13,6 +13,9 @@ const EolPage = lazy(() => import("./pages/EolPage.jsx"));
 const LabPage = lazy(() => import("./pages/lab.jsx"));
 const BmsParameterPage = lazy(() => import("./pages/bmsparameter.jsx"));
 const MappingPage = lazy(() => import("./pages/mapping.jsx"));
+const PasscodeGate = lazy(() => import("./components/PasscodeGate.jsx"));
+const UserCredentialsPage = lazy(() => import("./pages/UserCredentialsPage.jsx"));
+const BatteryInfoPage = lazy(() => import("./pages/BatteryInfoPage.jsx"));
 const DataPage = lazy(() => import("./pages/DataPage.jsx"));
 
 function Protected({ children }) {
@@ -42,6 +45,22 @@ export default function App() {
           <Route path="lab" element={<LabPage />} />
           <Route path="bms" element={<BmsParameterPage />} />
           <Route path="mapping" element={<MappingPage />} />
+          <Route
+            path="users"
+            element={
+              <PasscodeGate key="users">
+                <UserCredentialsPage />
+              </PasscodeGate>
+            }
+          />
+          <Route
+            path="battery-info"
+            element={
+              <PasscodeGate key="battery-info">
+                <BatteryInfoPage />
+              </PasscodeGate>
+            }
+          />
           <Route path=":section" element={<DataPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />

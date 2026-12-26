@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, Home, Cpu, FlaskConical, Gauge, Link2, LogOut, BatteryCharging } from "lucide-react";
+import { Menu, X, Home, Cpu, FlaskConical, Gauge, Link2, Users, Database, LogOut, BatteryCharging } from "lucide-react";
 import { useAuth } from "../auth.jsx";
 import { AvatarBadge } from "../avatars.jsx";
 
@@ -10,6 +10,8 @@ const MENU = [
   { to: "/dashboard/lab", label: "Lab ID", icon: FlaskConical },
   { to: "/dashboard/bms", label: "BMS Parameter ID", icon: Gauge },
   { to: "/dashboard/mapping", label: "Check Mapping", icon: Link2 },
+  { to: "/dashboard/users", label: "User Name", icon: Users },
+  { to: "/dashboard/battery-info", label: "batteryName_info", icon: Database },
 ];
 
 export default function DashboardLayout() {

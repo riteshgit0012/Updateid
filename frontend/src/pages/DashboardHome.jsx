@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Cpu, FlaskConical, Gauge, Link2, ArrowRight } from "lucide-react";
+import { Cpu, FlaskConical, Gauge, Link2, Users, Database, ArrowRight } from "lucide-react";
 import { useAuth } from "../auth.jsx";
 
 const SECTIONS = [
@@ -26,6 +26,18 @@ const SECTIONS = [
     title: "Check Mapping",
     desc: "Check mapping for Stack Serial Number, BMS Number, and Battery Barcode.",
     icon: Link2,
+  },
+  {
+    to: "/dashboard/users",
+    title: "User Name",
+    desc: "View and update master userCredentials (username, password, status, access).",
+    icon: Users,
+  },
+  {
+    to: "/dashboard/battery-info",
+    title: "batteryName_info",
+    desc: "Read and update full batteryName configuration and JSON parameters.",
+    icon: Database,
   },
 ];
 

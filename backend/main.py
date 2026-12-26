@@ -29,6 +29,7 @@ from db import query, execute, mysql_query, get_conn, to_json_column_value, pars
 from bmsparameter import router as bms_router
 from lab import router as lab_router
 from mapping import router as mapping_router
+from master_admin import router as master_admin_router
 from mailer import send_verification_email, send_reset_email
 
 load_dotenv(os.path.join(BASE_DIR, ".env"))
@@ -52,6 +53,7 @@ app.add_middleware(
 app.include_router(lab_router)
 app.include_router(bms_router)
 app.include_router(mapping_router)
+app.include_router(master_admin_router)
 
 # ------------------------------------------------------------------
 #  Helpers
