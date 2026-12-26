@@ -1,7 +1,6 @@
 import os
 import json
 import time
-import queue
 import sqlite3
 import threading
 import datetime as dt
@@ -119,8 +118,6 @@ def _sqlite_params(params):
     )
 
 
-_POOL_LOCK = threading.Lock()
-_MYSQL_POOLS: dict[str, queue.LifoQueue] = {}
 _CACHE_LOCK = threading.Lock()
 _TTL_CACHE: dict[tuple, tuple[float, object]] = {}
 
@@ -158,15 +155,6 @@ def cache_invalidate(*prefixes: str):
             _TTL_CACHE.pop(k, None)
 
 
-def _get_pool(db_key: str) -> queue.LifoQueue:
-    with _POOL_LOCK:
-        pool = _MYSQL_POOLS.get(db_key)
-        if pool is None:
-            pool = queue.LifoQueue(maxsize=6)
-            _MYSQL_POOLS[db_key] = pool
-        return pool
-
-
 def get_conn(database=None, autocommit=True):
     return pymysql.connect(
         host=os.getenv("DB_HOST", "localhost"),
@@ -183,48 +171,12 @@ def get_conn(database=None, autocommit=True):
 
 @contextmanager
 def mysql_conn(database=None, conn_factory=None):
-    if conn_factory is not None and conn_factory is not get_conn:
-        conn = conn_factory(database=database)
-        try:
-            yield conn
-        finally:
-            conn.close()
-        return
-
-    db_key = database or os.getenv("DB_NAME", "")
-    pool = _get_pool(db_key)
-    conn = None
-    try:
-        conn = pool.get_nowait()
-        conn.ping(reconnect=True)
-    except Exception:
-        if conn is not None:
-            try:
-                conn.close()
-            except Exception:
-                pass
-        conn = get_conn(database=database, autocommit=True)
-
-    broken = False
+    factory = conn_factory or get_conn
+    conn = factory(database=database)
     try:
         yield conn
-    except Exception:
-        broken = True
-        raise
     finally:
-        if broken:
-            try:
-                conn.close()
-            except Exception:
-                pass
-        else:
-            try:
-                pool.put_nowait(conn)
-            except queue.Full:
-                try:
-                    conn.close()
-                except Exception:
-                    pass
+        conn.close()
 
 
 def mysql_query(sql, params=(), one=False, database=None):
