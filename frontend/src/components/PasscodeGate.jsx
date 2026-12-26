@@ -33,9 +33,15 @@ export default function PasscodeGate({ children }) {
         body: { passcode: code },
       });
       setUnlocked(true);
-    } catch {
+    } catch (err) {
+      const msg =
+        err?.status === 403
+          ? "Invalid password"
+          : err?.status === 404
+          ? "Backend update not deployed yet (404). Redeploy Render server."
+          : err?.message || "Server error. Please try again.";
       setPasscode("");
-      triggerShake("Invalid password");
+      triggerShake(msg);
       requestAnimationFrame(() => inputRef.current?.focus());
     } finally {
       setBusy(false);

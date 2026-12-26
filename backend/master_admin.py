@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from auth import current_user
-from db import get_conn, mysql_query, parse_json_safe
+from db import get_conn, mysql_query, parse_json_safe, fetch_battery_list, cache_invalidate
 
 router = APIRouter(prefix="/api", tags=["master-admin"])
 
@@ -160,20 +160,14 @@ def update_master_user(user_cred_id: int, data: MasterUserUpdateIn, user=Depends
 
 @router.get("/battery-info")
 def list_battery_info(q: str = "", user=Depends(current_user)):
-    master_db = os.getenv("DB_NAME", "master") or "master"
-    sql = (
-        f"SELECT {BATTERY_SELECT_COLS} "
-        "FROM batteryName "
-        "WHERE batteryName IS NOT NULL AND TRIM(batteryName) <> ''"
-    )
-    params = []
-    if q.strip():
-        like = f"%{q.strip().lower()}%"
-        sql += " AND (LOWER(batteryName) LIKE %s OR CAST(batteryName_id AS CHAR) LIKE %s)"
-        params.extend([like, like])
-    sql += " ORDER BY batteryName ASC"
     try:
-        rows = mysql_query(sql, tuple(params), database=master_db)
+        rows = fetch_battery_list(
+            "battery_info",
+            BATTERY_SELECT_COLS,
+            q=q,
+            ok_only=False,
+            query_fn=mysql_query,
+        )
     except Exception as e:
         raise HTTPException(502, f"Couldn't fetch batteryName info: {e}")
     return {"batteries": rows}
@@ -258,6 +252,7 @@ def update_battery_info(battery_id: int, data: BatteryInfoUpdateIn, user=Depends
             )
             updated = cur.fetchone()
         conn.commit()
+        cache_invalidate("battery_info", "eol_batteries", "lab_batteries", "bms_batteries")
         return {"battery": updated}
     except HTTPException:
         if conn:

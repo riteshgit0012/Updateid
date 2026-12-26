@@ -1,8 +1,11 @@
 import os
 import json
+import time
+import queue
 import sqlite3
 import threading
 import datetime as dt
+from contextlib import contextmanager
 
 import pymysql
 from pymysql.cursors import DictCursor
@@ -116,6 +119,54 @@ def _sqlite_params(params):
     )
 
 
+_POOL_LOCK = threading.Lock()
+_MYSQL_POOLS: dict[str, queue.LifoQueue] = {}
+_CACHE_LOCK = threading.Lock()
+_TTL_CACHE: dict[tuple, tuple[float, object]] = {}
+
+
+def cache_get(key: tuple):
+    now = time.monotonic()
+    with _CACHE_LOCK:
+        entry = _TTL_CACHE.get(key)
+        if not entry:
+            return None
+        expires_at, value = entry
+        if expires_at <= now:
+            _TTL_CACHE.pop(key, None)
+            return None
+        return value
+
+
+def cache_set(key: tuple, value, ttl: float = 20.0):
+    expires_at = time.monotonic() + ttl
+    with _CACHE_LOCK:
+        if len(_TTL_CACHE) > 256:
+            now = time.monotonic()
+            expired = [k for k, (exp, _) in _TTL_CACHE.items() if exp <= now]
+            for k in expired:
+                _TTL_CACHE.pop(k, None)
+        _TTL_CACHE[key] = (expires_at, value)
+
+
+def cache_invalidate(*prefixes: str):
+    with _CACHE_LOCK:
+        if not prefixes:
+            _TTL_CACHE.clear()
+            return
+        for k in [k for k in _TTL_CACHE if k and k[0] in prefixes]:
+            _TTL_CACHE.pop(k, None)
+
+
+def _get_pool(db_key: str) -> queue.LifoQueue:
+    with _POOL_LOCK:
+        pool = _MYSQL_POOLS.get(db_key)
+        if pool is None:
+            pool = queue.LifoQueue(maxsize=6)
+            _MYSQL_POOLS[db_key] = pool
+        return pool
+
+
 def get_conn(database=None, autocommit=True):
     return pymysql.connect(
         host=os.getenv("DB_HOST", "localhost"),
@@ -130,15 +181,88 @@ def get_conn(database=None, autocommit=True):
     )
 
 
-def mysql_query(sql, params=(), one=False, database=None):
-    conn = get_conn(database=database)
+@contextmanager
+def mysql_conn(database=None, conn_factory=None):
+    if conn_factory is not None and conn_factory is not get_conn:
+        conn = conn_factory(database=database)
+        try:
+            yield conn
+        finally:
+            conn.close()
+        return
+
+    db_key = database or os.getenv("DB_NAME", "")
+    pool = _get_pool(db_key)
+    conn = None
     try:
+        conn = pool.get_nowait()
+        conn.ping(reconnect=True)
+    except Exception:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+        conn = get_conn(database=database, autocommit=True)
+
+    broken = False
+    try:
+        yield conn
+    except Exception:
+        broken = True
+        raise
+    finally:
+        if broken:
+            try:
+                conn.close()
+            except Exception:
+                pass
+        else:
+            try:
+                pool.put_nowait(conn)
+            except queue.Full:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
+
+def mysql_query(sql, params=(), one=False, database=None):
+    with mysql_conn(database=database) as conn:
         with conn.cursor() as cur:
             cur.execute(sql, params)
             rows = cur.fetchall()
             return (rows[0] if rows else None) if one else rows
-    finally:
-        conn.close()
+
+
+def fetch_battery_list(
+    cache_prefix: str,
+    columns: str,
+    q: str = "",
+    ok_only: bool = True,
+    query_fn=None,
+    ttl: float = 20.0,
+):
+    clean_q = q.strip().lower()
+    cache_key = (cache_prefix, clean_q)
+    cached = cache_get(cache_key)
+    if cached is not None:
+        return cached
+
+    sql = f"SELECT {columns} FROM batteryName WHERE batteryName IS NOT NULL AND TRIM(batteryName) <> ''"
+    if ok_only:
+        sql += " AND LOWER(TRIM(COALESCE(status, ''))) = 'ok'"
+    params = []
+    if clean_q:
+        like = f"%{clean_q}%"
+        sql += " AND (LOWER(batteryName) LIKE %s OR CAST(batteryName_id AS CHAR) LIKE %s)"
+        params.extend([like, like])
+    sql += " ORDER BY batteryName ASC"
+
+    fn = query_fn or mysql_query
+    rows = fn(sql, tuple(params), database=os.getenv("DB_NAME", "master") or "master")
+    cache_set(cache_key, rows, ttl=ttl)
+    return rows
 
 
 def query(sql, params=(), one=False):

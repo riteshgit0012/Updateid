@@ -25,7 +25,7 @@ from auth import (
     public_user,
     utcnow,
 )
-from db import query, execute, mysql_query, get_conn, to_json_column_value, parse_json_safe, resolve_user_credentials_id, fetch_id_updation_history
+from db import query, execute, mysql_query, get_conn, to_json_column_value, parse_json_safe, resolve_user_credentials_id, fetch_id_updation_history, fetch_battery_list, cache_invalidate
 from bmsparameter import router as bms_router
 from lab import router as lab_router
 from mapping import router as mapping_router
@@ -269,20 +269,14 @@ def get_res(name: str):
 
 @app.get("/api/eol/batteries")
 def list_eol_batteries(q: str = "", user=Depends(current_user)):
-    sql = (
-        "SELECT batteryName_id, batteryName, batteryType, batteryCategory, status, eolProgram_id "
-        "FROM batteryName "
-        "WHERE LOWER(TRIM(COALESCE(status, ''))) = 'ok' "
-        "AND batteryName IS NOT NULL AND TRIM(batteryName) <> ''"
-    )
-    params = []
-    if q.strip():
-        like = f"%{q.strip().lower()}%"
-        sql += " AND (LOWER(batteryName) LIKE %s OR CAST(batteryName_id AS CHAR) LIKE %s)"
-        params.extend([like, like])
-    sql += " ORDER BY batteryName ASC"
     try:
-        rows = mysql_query(sql, tuple(params), database=os.getenv("DB_NAME", "master") or "master")
+        rows = fetch_battery_list(
+            "eol_batteries",
+            "batteryName_id, batteryName, batteryType, batteryCategory, status, eolProgram_id",
+            q=q,
+            ok_only=True,
+            query_fn=mysql_query,
+        )
     except Exception as e:
         raise HTTPException(502, f"Couldn't fetch batteries from master database: {e}")
     return {"batteries": rows}
@@ -357,6 +351,7 @@ def update_eol_program(battery_id: int, data: EolUpdateIn, user=Depends(current_
             )
             rds_log_id = cur.lastrowid
         conn.commit()
+        cache_invalidate("eol_batteries", "battery_info")
     except HTTPException:
         if conn:
             conn.rollback()

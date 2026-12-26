@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from auth import current_user
-from db import execute, get_conn, mysql_query, query, parse_json_safe, resolve_user_credentials_id, fetch_id_updation_history
+from db import execute, get_conn, mysql_query, query, parse_json_safe, resolve_user_credentials_id, fetch_id_updation_history, fetch_battery_list, cache_invalidate
 
 router = APIRouter(prefix="/api/bms", tags=["bms"])
 
@@ -52,21 +52,14 @@ def _build_bms_log_snapshot(bms_id: int | None, signals_parsed, row_meta: dict |
 
 @router.get("/batteries")
 def list_bms_batteries(q: str = "", user=Depends(current_user)):
-    sql = (
-        "SELECT batteryName_id, batteryName, batteryType, batteryCategory, status, "
-        "bmsParameters_id, bmsName, dbcFileName "
-        "FROM batteryName "
-        "WHERE LOWER(TRIM(COALESCE(status, ''))) = 'ok' "
-        "AND batteryName IS NOT NULL AND TRIM(batteryName) <> ''"
-    )
-    params = []
-    if q.strip():
-        like = f"%{q.strip().lower()}%"
-        sql += " AND (LOWER(batteryName) LIKE %s OR CAST(batteryName_id AS CHAR) LIKE %s)"
-        params.extend([like, like])
-    sql += " ORDER BY batteryName ASC"
     try:
-        rows = mysql_query(sql, tuple(params), database=os.getenv("DB_NAME", "master") or "master")
+        rows = fetch_battery_list(
+            "bms_batteries",
+            "batteryName_id, batteryName, batteryType, batteryCategory, status, bmsParameters_id, bmsName, dbcFileName",
+            q=q,
+            ok_only=True,
+            query_fn=mysql_query,
+        )
     except Exception as e:
         raise HTTPException(502, f"Couldn't fetch batteries from master database: {e}")
     return {"batteries": rows}
@@ -223,6 +216,7 @@ def update_bms_parameter(battery_id: int, data: BmsUpdateIn, user=Depends(curren
             )
             rds_log_id = cur.lastrowid
         conn.commit()
+        cache_invalidate("bms_batteries", "battery_info")
     except HTTPException:
         if conn:
             conn.rollback()

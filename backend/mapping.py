@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from auth import current_user
-from db import get_conn
+from db import get_conn, mysql_conn
 
 router = APIRouter(prefix="/api/mapping", tags=["mapping"])
 
@@ -128,10 +128,8 @@ def check_mapping(data: MappingCheckIn, user=Depends(current_user)):
         raise HTTPException(400, "Enter Stack Serial Number, BMS Number, or Battery Barcode")
 
     master_db = os.getenv("DB_NAME", "master") or "master"
-    conn = None
     try:
-        conn = get_conn(database=master_db)
-        with conn.cursor() as cur:
+        with mysql_conn(database=master_db, conn_factory=get_conn) as conn, conn.cursor() as cur:
             stack_row = None
             barcode_row = None
             bms_row = None
@@ -270,6 +268,3 @@ def check_mapping(data: MappingCheckIn, user=Depends(current_user)):
         raise
     except Exception as e:
         raise HTTPException(502, f"Database query failed: {e}")
-    finally:
-        if conn:
-            conn.close()
